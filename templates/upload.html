@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Server List - HPE Firmware Flasher</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="upload-container">
+        <div class="upload-box">
+            <h1><i class="fas fa-upload"></i> Upload Server List</h1>
+            
+            <div class="instructions">
+                <h3>File Format Requirements:</h3>
+                <ul>
+                    <li>CSV or XLSX format</li>
+                    <li>Required columns: <code>ilo_ip</code>, <code>ilo_username</code>, <code>ilo_password</code></li>
+                    <li>Maximum file size: 16MB</li>
+                </ul>
+                
+                <h4>Sample CSV Format:</h4>
+                <pre>
+ilo_ip,ilo_username,ilo_password
+192.168.1.10,admin,password123
+192.168.1.11,admin,password456
+192.168.1.12,admin,password789
+                </pre>
+            </div>
+            
+            <form id="uploadForm" enctype="multipart/form-data">
+                <div class="file-input">
+                    <input type="file" id="file" name="file" accept=".csv,.xlsx" required>
+                    <label for="file" class="file-label">
+                        <i class="fas fa-file"></i> Choose File
+                    </label>
+                    <span id="fileName">No file chosen</span>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-upload"></i> Upload & Process
+                </button>
+            </form>
+            
+            <div id="uploadResult" class="result"></div>
+            
+            <a href="/" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+        </div>
+    </div>
+    
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            $('#file').change(function() {
+                $('#fileName').text(this.files[0] ? this.files[0].name : 'No file chosen');
+            });
+            
+            $('#uploadForm').submit(function(e) {
+                e.preventDefault();
+                
+                var formData = new FormData();
+                formData.append('file', $('#file')[0].files[0]);
+                
+                $.ajax({
+                    url: '/upload',
+                    type: 'POST',
+                    data: formData,
+                    contentType: false,
+                    processData: false,
+                    success: function(response) {
+                        if (response.success) {
+                            $('#uploadResult').html(`
+                                <div class="success">
+                                    <h4><i class="fas fa-check-circle"></i> File Processed Successfully!</h4>
+                                    <p>Found ${response.total} servers</p>
+                                    <a href="/?task_id=${response.task_id}" class="btn btn-success">
+                                        <i class="fas fa-arrow-right"></i> Continue to Flashing
+                                    </a>
+                                </div>
+                            `);
+                        } else {
+                            $('#uploadResult').html(`
+                                <div class="error">
+                                    <h4><i class="fas fa-exclamation-circle"></i> Error</h4>
+                                    <p>${response.error}</p>
+                                </div>
+                            `);
+                        }
+                    },
+                    error: function() {
+                        $('#uploadResult').html(`
+                            <div class="error">
+                                <h4><i class="fas fa-exclamation-circle"></i> Upload Failed</h4>
+                                <p>Please try again</p>
+                            </div>
+                        `);
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
